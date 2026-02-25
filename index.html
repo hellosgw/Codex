@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>幼儿识字物理启蒙：《咏鹅》</title>
+  <style>
+    :root {
+      --bg: #fff9e6;
+      --panel: #ffffff;
+      --primary: #ff6b35;
+      --secondary: #2f7d32;
+      --accent: #0a84ff;
+      --text: #1f1f1f;
+      --line-inactive: #1f1f1f;
+      --line-active: #d7263d;
+      --line-complete: #0b8457;
+      --water: #7dd3fc;
+      --water-deep: #38bdf8;
+      --gold: #ffcd00;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, var(--bg), #e6f7ff);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .banner {
+      background: #ffe16a;
+      border: 5px solid #111;
+      border-radius: 20px;
+      padding: 12px 16px;
+      font-size: clamp(1rem, 2.8vw, 1.45rem);
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .phase-card {
+      background: var(--panel);
+      border: 5px solid #111;
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 6px 0 #111;
+      margin-bottom: 12px;
+    }
+
+    .phase-title {
+      font-size: clamp(1.1rem, 3vw, 1.6rem);
+      margin: 0 0 12px;
+      font-weight: 900;
+      color: var(--accent);
+    }
+
+    .poem {
+      display: grid;
+      gap: 10px;
+      margin: 12px 0;
+    }
+
+    .line {
+      border: 4px solid #111;
+      border-radius: 16px;
+      padding: 10px 12px;
+      cursor: pointer;
+      font-size: clamp(1.6rem, 5vw, 2.4rem);
+      font-weight: 900;
+      background: #fff;
+      user-select: none;
+    }
+
+    .line.done { background: #d8fbe0; }
+
+    .line .char {
+      color: var(--line-inactive);
+      transition: color 0.18s linear;
+    }
+
+    .line .char.active { color: var(--line-active); }
+    .line .char.done { color: var(--line-complete); }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    button {
+      border: 4px solid #111;
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-size: clamp(1rem, 2.8vw, 1.4rem);
+      font-weight: 900;
+      cursor: pointer;
+      background: #fff;
+      color: #111;
+      box-shadow: 0 4px 0 #111;
+    }
+
+    button:active { transform: translateY(3px); box-shadow: 0 1px 0 #111; }
+
+    .listen-btn { background: #ffd166; }
+    .ready-btn { background: #90ee90; width: min(420px, 90vw); font-size: clamp(1.1rem, 3vw, 1.8rem); }
+
+    .scene {
+      margin-top: 12px;
+      border: 5px solid #111;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #9be7ff 0%, var(--water) 55%, var(--water-deep) 100%);
+      min-height: 320px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sun {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: #ffe55c;
+      border: 4px solid #111;
+      position: absolute;
+      top: 18px;
+      left: 22px;
+    }
+
+    .bank {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 72px;
+      background: #93c572;
+      border-top: 5px solid #111;
+    }
+
+    .goose {
+      position: absolute;
+      left: 15%;
+      top: 54%;
+      font-size: 60px;
+      transition: transform linear;
+      z-index: 4;
+    }
+
+    .word-item {
+      position: absolute;
+      border: 4px solid #111;
+      border-radius: 999px;
+      background: #fff;
+      padding: 8px 16px;
+      font-size: clamp(1rem, 2.8vw, 1.35rem);
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 3;
+      min-width: 86px;
+      text-align: center;
+    }
+
+    .word-item.collected {
+      background: #d8fbe0;
+      transform: scale(0.95);
+      opacity: 0.8;
+    }
+
+    .word-item.current { background: #ffe8a3; }
+
+    #rippleCanvas {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .hidden { display: none !important; }
+
+    .status {
+      margin-top: 8px;
+      font-size: clamp(1rem, 2.8vw, 1.25rem);
+      font-weight: 800;
+      color: #003566;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 20;
+    }
+
+    .dialog {
+      width: min(760px, 96vw);
+      background: #fff;
+      border: 5px solid #111;
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .dialog h2 { margin: 0 0 10px; font-size: clamp(1.3rem, 3.4vw, 2rem); }
+    .dialog p { font-size: clamp(1.05rem, 2.8vw, 1.35rem); font-weight: 700; }
+
+    .egg {
+      position: absolute;
+      right: 10%;
+      bottom: 62px;
+      font-size: 66px;
+      cursor: pointer;
+      z-index: 6;
+      animation: eggPulse 0.9s infinite alternate;
+    }
+
+    @keyframes eggPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.1); }
+    }
+
+    .certificate {
+      background: linear-gradient(180deg, #fff9cc, #ffe27a);
+      border: 6px solid #111;
+      border-radius: 20px;
+      padding: 16px;
+      text-align: left;
+      font-weight: 800;
+      line-height: 1.8;
+    }
+
+    .highlight {
+      outline: 5px dashed #ff2d55;
+      outline-offset: 4px;
+      border-radius: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="banner">🐣 幼儿识字与物理启蒙游戏：《咏鹅》</div>
+
+    <section id="phase1" class="phase-card">
+      <h2 class="phase-title">第一阶段：整体感知（点诗句，听朗读，看颜色同步）</h2>
+      <div id="poem" class="poem"></div>
+      <div class="control-row">
+        <button id="meaningBtn" class="listen-btn">听寓意</button>
+      </div>
+      <div id="phase1Status" class="status">请先点击每句诗，听鹅鹅鹅的声音哦！</div>
+      <div id="phase1Scene" class="scene">
+        <div id="sun" class="sun"></div>
+        <div id="phase1Goose" class="goose" aria-label="goose">🦢</div>
+        <div id="phase1Water" style="position:absolute; left:15%; top:58%; width:70%; height:90px; border:4px solid #111; border-radius:16px; background:#9fe8ff; z-index:1;"></div>
+        <div class="bank"></div>
+      </div>
+    </section>
+
+    <section id="phase2" class="phase-card hidden">
+      <h2 class="phase-title">第二阶段：深入学习（按顺序收集词组）</h2>
+      <div id="phase2Status" class="status">按顺序点击词组：歌 → 白毛 → 绿水 → 红掌 → 拨 → 清波</div>
+      <div id="phase2Scene" class="scene">
+        <canvas id="rippleCanvas"></canvas>
+        <div id="phase2Goose" class="goose">🦢</div>
+        <div class="sun"></div>
+        <div class="bank"></div>
+      </div>
+    </section>
+  </div>
+
+  <div id="bridgeModal" class="modal hidden">
+    <div class="dialog">
+      <h2>🦢 鹅鹅鹅的邀请</h2>
+      <p id="bridgeText">你太棒了！现在我要把词组藏进水里，你能按顺序找到它们吗？</p>
+      <button id="readyBtn" class="ready-btn">准备好了！</button>
+    </div>
+  </div>
+
+  <div id="certModal" class="modal hidden">
+    <div class="dialog">
+      <h2>🏆 通关奖状</h2>
+      <div class="certificate">
+        今日核心词组：<br />
+        歌、白毛、绿水、红掌、拨、清波。<br />
+        你已经会跟着《咏鹅》一起读、一起找、一起玩水波纹啦！
+      </div>
+      <div class="control-row" style="justify-content:center; margin-top:12px;">
+        <button id="closeCert">我记住啦！</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 如果将来有真人音频资源，请在这里填入 URL。
+    const AUDIO_RESOURCES = {
+      lines: {},
+      words: {},
+      guide: {}
+    };
+
+    const poemLines = [
+      '鹅，鹅，鹅，',
+      '曲项向天歌。',
+      '白毛浮绿水，',
+      '红掌拨清波。'
+    ];
+
+    const meanings = [
+      { text: '很多鹅在唱歌，脖子弯弯地朝着天空。', targets: ['phase1Goose'] },
+      { text: '白白的羽毛漂在绿绿的水上。', targets: ['phase1Water'] },
+      { text: '红红的小脚掌轻轻拨动清清的水波。', targets: ['phase1Water', 'phase1Goose'] }
+    ];
+
+    const wordsInOrder = ['歌', '白毛', '绿水', '红掌', '拨', '清波'];
+    const wordPositions = [
+      { x: '8%', y: '18%' },
+      { x: '26%', y: '30%' },
+      { x: '46%', y: '18%' },
+      { x: '64%', y: '32%' },
+      { x: '18%', y: '52%' },
+      { x: '56%', y: '52%' }
+    ];
+
+    const poemEl = document.getElementById('poem');
+    const phase1Status = document.getElementById('phase1Status');
+    const phase2Status = document.getElementById('phase2Status');
+    const meaningBtn = document.getElementById('meaningBtn');
+    const bridgeModal = document.getElementById('bridgeModal');
+    const bridgeText = document.getElementById('bridgeText');
+    const readyBtn = document.getElementById('readyBtn');
+    const phase1 = document.getElementById('phase1');
+    const phase2 = document.getElementById('phase2');
+    const phase2Scene = document.getElementById('phase2Scene');
+    const phase2Goose = document.getElementById('phase2Goose');
+    const certModal = document.getElementById('certModal');
+
+    const completedLines = new Set();
+    let meaningIndex = 0;
+    let currentWordIndex = 0;
+    let gooseSpeed = 1;
+    let lastRedPalmClick = 0;
+
+    function speakWithFallback(text, key, type = 'guide') {
+      const url = (AUDIO_RESOURCES[type] && AUDIO_RESOURCES[type][key]) || null;
+      if (url) {
+        const audio = new Audio(url);
+        audio.play().catch(() => fallbackTTS(text));
+        return Promise.resolve();
+      }
+      return fallbackTTS(text);
+    }
+
+    function fallbackTTS(text) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          resolve();
+          return;
+        }
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-CN';
+        u.rate = 0.85;
+        u.pitch = 1.05;
+        u.onend = () => resolve();
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+      });
+    }
+
+    function makeLineDom(text, idx) {
+      const line = document.createElement('div');
+      line.className = 'line';
+      line.dataset.index = idx;
+
+      [...text].forEach((ch) => {
+        const span = document.createElement('span');
+        span.className = 'char';
+        span.textContent = ch;
+        line.appendChild(span);
+      });
+
+      line.addEventListener('click', () => playLine(idx, line, text));
+      return line;
+    }
+
+    async function playLine(idx, lineEl, text) {
+      const chars = [...lineEl.querySelectorAll('.char')];
+      chars.forEach((c) => c.classList.remove('done'));
+      let fallbackTimer;
+
+      const url = AUDIO_RESOURCES.lines[idx];
+      if (url) {
+        const audio = new Audio(url);
+        audio.play().catch(() => {});
+      }
+
+      if ('speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'zh-CN';
+        utter.rate = 0.82;
+        utter.pitch = 1.02;
+
+        utter.onboundary = (ev) => {
+          const i = Math.min(chars.length - 1, Math.floor((ev.charIndex / text.length) * chars.length));
+          chars.forEach((c, idx2) => c.classList.toggle('active', idx2 <= i));
+        };
+
+        utter.onstart = () => {
+          chars.forEach((c) => c.classList.remove('active'));
+          let i = 0;
+          fallbackTimer = setInterval(() => {
+            chars.forEach((c, idx2) => c.classList.toggle('active', idx2 <= i));
+            i += 1;
+            if (i >= chars.length) clearInterval(fallbackTimer);
+          }, Math.max(120, 1400 / chars.length));
+        };
+
+        utter.onend = () => {
+          if (fallbackTimer) clearInterval(fallbackTimer);
+          chars.forEach((c) => { c.classList.remove('active'); c.classList.add('done'); });
+          lineEl.classList.add('done');
+          completedLines.add(idx);
+          checkPhase1Progress();
+        };
+
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } else {
+        chars.forEach((c) => c.classList.add('done'));
+        lineEl.classList.add('done');
+        completedLines.add(idx);
+        checkPhase1Progress();
+      }
+    }
+
+    function clearHighlights() {
+      ['phase1Goose', 'phase1Water', 'sun'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('highlight');
+      });
+    }
+
+    meaningBtn.addEventListener('click', async () => {
+      clearHighlights();
+      const item = meanings[meaningIndex % meanings.length];
+      item.targets.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('highlight');
+      });
+      phase1Status.textContent = `寓意：${item.text}`;
+      await speakWithFallback(item.text, `meaning_${meaningIndex}`, 'guide');
+      meaningIndex += 1;
+    });
+
+    function checkPhase1Progress() {
+      const remain = poemLines.length - completedLines.size;
+      if (remain > 0) {
+        phase1Status.textContent = `太棒了！还差 ${remain} 句就完成第一阶段。`;
+        return;
+      }
+      phase1Status.textContent = '第一阶段完成！';
+      setTimeout(showBridge, 600);
+    }
+
+    function showBridge() {
+      bridgeModal.classList.remove('hidden');
+      speakWithFallback('你太棒了！现在我要把词组藏进水里，你能按顺序找到它们吗？', 'bridge', 'guide');
+      bridgeText.textContent = '你太棒了！现在我要把词组藏进水里，你能按顺序找到它们吗？';
+    }
+
+    readyBtn.addEventListener('click', () => {
+      bridgeModal.classList.add('hidden');
+      phase2.classList.remove('hidden');
+      phase2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      startPhase2();
+    });
+
+    function startPhase2() {
+      if (phase2Scene.querySelector('.word-item')) return;
+      wordsInOrder.forEach((word, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'word-item';
+        btn.textContent = word;
+        btn.style.left = wordPositions[i].x;
+        btn.style.top = wordPositions[i].y;
+        if (i === 0) btn.classList.add('current');
+        btn.addEventListener('click', () => handleWordClick(i, btn, word));
+        phase2Scene.appendChild(btn);
+      });
+      initRippleCanvas();
+      animateGoose();
+      speakWithFallback('请按顺序点击词组：歌、白毛、绿水、红掌、拨、清波。', 'phase2_intro', 'guide');
+    }
+
+    function handleWordClick(index, el, word) {
+      if (index !== currentWordIndex) {
+        phase2Status.textContent = `先找“${wordsInOrder[currentWordIndex]}”哦！`;
+        speakWithFallback(`先找${wordsInOrder[currentWordIndex]}`, `hint_${currentWordIndex}`, 'guide');
+        return;
+      }
+
+      speakWithFallback(word, word, 'words');
+      el.classList.remove('current');
+      el.classList.add('collected');
+      currentWordIndex += 1;
+
+      if (word === '红掌') {
+        triggerRipples();
+        const now = Date.now();
+        const delta = now - lastRedPalmClick;
+        lastRedPalmClick = now;
+        gooseSpeed = delta < 900 ? Math.min(2.3, gooseSpeed + 0.35) : Math.min(2, gooseSpeed + 0.15);
+        animateGoose();
+      }
+
+      const next = phase2Scene.querySelectorAll('.word-item')[currentWordIndex];
+      if (next) next.classList.add('current');
+
+      if (currentWordIndex >= wordsInOrder.length) {
+        phase2Status.textContent = '全部收集完成！鹅鹅鹅游向岸边，下了金蛋！';
+        finishWithEgg();
+      } else {
+        phase2Status.textContent = `做得好！下一个：${wordsInOrder[currentWordIndex]}`;
+      }
+    }
+
+    let rippleCtx, rippleCanvas;
+    const ripples = [];
+
+    function initRippleCanvas() {
+      rippleCanvas = document.getElementById('rippleCanvas');
+      rippleCtx = rippleCanvas.getContext('2d');
+
+      const resize = () => {
+        const rect = phase2Scene.getBoundingClientRect();
+        rippleCanvas.width = rect.width;
+        rippleCanvas.height = rect.height;
+      };
+      window.addEventListener('resize', resize);
+      resize();
+
+      const draw = () => {
+        rippleCtx.clearRect(0, 0, rippleCanvas.width, rippleCanvas.height);
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i];
+          r.radius += r.speed;
+          r.alpha -= 0.012;
+          rippleCtx.beginPath();
+          rippleCtx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+          rippleCtx.strokeStyle = `rgba(255,255,255,${Math.max(0, r.alpha)})`;
+          rippleCtx.lineWidth = 3;
+          rippleCtx.stroke();
+          if (r.alpha <= 0) ripples.splice(i, 1);
+        }
+        requestAnimationFrame(draw);
+      };
+      draw();
+    }
+
+    function triggerRipples() {
+      const rect = phase2Scene.getBoundingClientRect();
+      const x = rect.width * 0.62;
+      const y = rect.height * 0.58;
+      const burst = Math.round(2 + gooseSpeed * 2);
+      for (let i = 0; i < burst; i++) {
+        ripples.push({ x: x + i * 8, y: y - i * 6, radius: 8 + i * 2, speed: 1.4 + gooseSpeed, alpha: 0.95 });
+      }
+    }
+
+    let gooseTimer;
+    function animateGoose() {
+      if (!phase2Goose) return;
+      clearInterval(gooseTimer);
+      let dir = 1;
+      const baseDuration = Math.max(900, 2600 / gooseSpeed);
+      gooseTimer = setInterval(() => {
+        dir *= -1;
+        const moveX = dir > 0 ? 180 : -180;
+        phase2Goose.style.transitionDuration = `${baseDuration}ms`;
+        phase2Goose.style.transform = `translateX(${moveX}px)`;
+      }, baseDuration + 160);
+    }
+
+    function finishWithEgg() {
+      clearInterval(gooseTimer);
+      phase2Goose.style.transition = 'transform 2s linear';
+      phase2Goose.style.transform = 'translate(280px, 64px)';
+      setTimeout(() => {
+        const egg = document.createElement('div');
+        egg.className = 'egg';
+        egg.textContent = '🥚';
+        egg.title = '点击金蛋领取奖状';
+        egg.addEventListener('click', () => {
+          certModal.classList.remove('hidden');
+          speakWithFallback('恭喜你，获得咏鹅词组小达人奖状！', 'cert', 'guide');
+        });
+        phase2Scene.appendChild(egg);
+      }, 1400);
+    }
+
+    document.getElementById('closeCert').addEventListener('click', () => {
+      certModal.classList.add('hidden');
+    });
+
+    poemLines.forEach((line, idx) => poemEl.appendChild(makeLineDom(line, idx)));
+  </script>
+</body>
+</html>
